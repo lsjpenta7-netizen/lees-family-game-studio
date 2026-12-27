@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>FLIP IT! · 중력 러닝</title>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+body{margin:0;background:radial-gradient(ellipse at 50% 47%,#29174c,#0a0919 72%);color:#f5f3ff;display:grid;place-items:center;height:100dvh;overflow:hidden;font:700 14px system-ui,sans-serif}
+main{width:min(95vw,1060px);font-variant-numeric:tabular-nums}
+header,footer,.row{display:flex;align-items:center;gap:12px}
+header{margin-bottom:14px}footer{margin-top:14px;font-size:13px;color:#cdc7e9}
+strong{font:italic 1000 24px Arial,sans-serif;letter-spacing:-1px;color:#82ffdf}
+#meters{font-size:21px;margin-left:auto}#best{color:#ffdb67}
+button{display:grid;place-items:center;background:#221d40;border:1px solid #474064;border-radius:12px;color:white;width:40px;height:40px;cursor:pointer;padding:0}
+button:active{background:#6356ad}svg{width:20px;fill:currentColor}
+canvas{display:block;width:100%;border-radius:18px;box-shadow:0 0 0 2px #544284,0 18px 60px #06041580;cursor:pointer}
+#zone{color:#cbbaff;white-space:nowrap}#bar{flex:1;background:#30294d;border-radius:4px;overflow:hidden;height:10px}
+#fill{height:100%;background:linear-gradient(90deg,#fa608f,#ffdc58);width:0}
+#fuel{color:#ffca64;min-width:88px;text-align:right}
+#tip{text-align:center;margin:15px 0 0;color:#bfb7d8;font-size:13px}
+@media(max-width:550px){header,footer{gap:7px}strong{font-size:18px}#meters{font-size:16px}#best{font-size:13px}button{width:34px;height:34px}#tip{font-size:12px}}
+@media(max-height:520px){#tip{display:none}header,footer{margin:5px 0}button{height:30px;width:36px}canvas{border-radius:10px}}
+[hidden]{display:none!important}
+#scene{position:relative;container-type:inline-size}
+#menus{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:18px;background:#0d0929aa;gap:clamp(7px,1.6cqw,20px)}
+#menus.home{background:none;justify-content:flex-end;padding-bottom:9%}
+#summary{font-size:clamp(18px,3.5cqw,36px);font-weight:950;text-shadow:0 2px 6px #100830}
+.home #summary{font-size:clamp(14px,2.35cqw,24px);color:#ffe488;border-radius:30px;background:#140f35de;padding:.65cqw 2.5cqw}
+#wardrobe{background:#130e32ef;border:1px solid #aba1ec70;border-radius:2cqw;padding:1.35cqw 2cqw 1.6cqw;text-align:center}
+#skinName,#stats{font-size:clamp(12px,1.8cqw,19px);color:#eeeaff}
+#skins{display:flex;gap:1.25cqw;margin-top:1.15cqw}
+#skins button{width:9cqw;height:8cqw;border:2px solid transparent;background:#32285a;border-radius:1.5cqw}
+#skins img{width:88%;pointer-events:none}
+#skins [aria-pressed=true]{border-color:#89ffe1;background:#225058;box-shadow:0 0 12px #65fdd953}
+#menus .choice{width:clamp(170px,36cqw,360px);height:clamp(38px,6.7cqw,64px);font:900 clamp(15px,2.35cqw,23px) system-ui;border-radius:1.7cqw}
+#primary{color:#13142b;background:#7affda;border:0;box-shadow:0 4px #1a928b}
+#homeBtn{background:#30274e;border:1px solid #9785bb}
+#menus button:active{transform:translateY(2px)}
+#pause:disabled{opacity:.35;cursor:default}
+@container(max-width:590px){#menus.home{padding-bottom:7%;gap:1cqw}#wardrobe{padding:1cqw 2cqw}#skins{margin-top:.5cqw}#primary.choice{height:7cqw}}
+@media(max-width:549px) and (orientation:portrait){
+ #menus.home{padding-bottom:20%;gap:4cqw}
+ #skins button{width:12cqw;height:13cqw;border-radius:3cqw}
+ #wardrobe{padding:3cqw;border-radius:4cqw}
+ #skins{margin-top:2cqw;gap:.7cqw}
+ #menus .choice,#primary.choice{height:46px;width:60cqw;border-radius:3cqw}
+}
+#effects{width:54px;font:bold 12px system-ui;white-space:nowrap}
+#effects[aria-pressed=true]{color:#90ffdf;border-color:#46897c}
+#skins img{image-rendering:pixelated;width:95%;max-height:100%}
+#skins button{overflow:hidden}
+#skinName{color:#fff}
+@media(max-width:410px){header{gap:4px}#effects{width:44px;font-size:11px}#meters,#best{font-size:12px}strong{font-size:16px}}
+</style></head>
+<body><main>
+<header><strong>FLIP IT!</strong><div id="meters">0 m</div><div id="best"></div>
+<button id="effects" aria-label="스킨 이펙트 전환"></button><button id="audio" aria-label="효과음 전환"><svg viewBox="0 0 24 24"><path d="M2 9h4l6-5v16l-6-5H2z"/><path id="waves" fill="none" stroke="currentColor" stroke-width="2" d="M15 8q4 4 0 8M18 5q7 7 0 14"/></svg></button>
+<button id="pause" aria-label="일시정지">Ⅱ</button></header>
+<div id="scene"><canvas aria-label="플립잇 게임 화면"></canvas>
+<section id="menus" class="home">
+<div id="summary"></div><div id="stats" hidden></div>
+<div id="wardrobe"><div id="skinName"></div><div id="skins" role="group" aria-label="스킨 선택"></div></div>
+<button class="choice" id="primary">게임 시작 ▶</button>
+<button class="choice" id="homeBtn" hidden>메뉴로 돌아가기</button>
+</section></div>
+<footer><div id="zone"></div><div id="bar"><div id="fill"></div></div><div id="fuel"></div></footer>
+<div id="tip">화면 탭 · 스페이스바로 중력 반전</div>
+</main><script src="pixels.js?v=10"></script><script src="game.js?v=9"></script></body></html>
