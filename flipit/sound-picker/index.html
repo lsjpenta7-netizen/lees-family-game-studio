@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>플립잇! 소리 고르기</title>
+<meta name="claude:search" content="중력 반전 러닝 게임 플립잇!(FLIP IT!)의 소리를 들어 보고 고르는 사운드 보드입니다. 인트로 음악, 캐릭터 목소리, 중력 뒤집기, 퍼펙트, 피버, 구역별 배경음악마다 후보 세 개를 듣고 하나를 고릅니다. 네온 도시와 노을 속에서 도트 슬라임이 소리에 맞춰 달립니다. 소리마다 언제 나는지 움직이는 작은 장면으로 보여줍니다. 고른 소리로 한 판을 이어 듣고, 고른 목록을 복사할 수 있습니다. 효과음 시안, 오락기 효과음 비교 도구입니다.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:dark;--bg:#130e32;--deep:#100f3a;--card:#241d55;--line:#5d4c9c;--ink:#f3efff;--dim:#c6bce8;--mint:#7affda;--gold:#ffdf69;--pink:#ff7797}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,"Noto Sans KR",sans-serif;overflow-x:clip;word-break:keep-all}
+canvas{display:block;width:100%}#sky{height:clamp(230px,38vw,400px)}.row canvas{height:150px;border-radius:10px;margin:0 0 8px}
+.in{max-width:1000px;margin:auto;padding-inline:max(16px,3vw)}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.1;font-weight:900;margin:22px 0 6px}
+#wait{min-height:26px;margin-top:-16px;color:var(--gold)}h2{font-size:26px;line-height:1.2;font-weight:900;margin:34px 0 12px;color:var(--gold)}h3{font-size:19px;line-height:1.3;font-weight:900;margin:0}#done h2{margin:0;color:var(--ink)}
+p{margin:0;max-width:62ch;color:var(--dim)}
+button{font:700 16px/1.25 inherit;font-family:inherit;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:10px;min-height:56px;padding:8px;cursor:pointer}
+button:hover{border-color:var(--dim)}button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.go{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 26px}
+#stop{padding-inline:16px}#run,#copy{background:var(--mint);color:#13142b;border-color:var(--mint);font-weight:900;padding-inline:22px}
+.row{display:grid;grid-template-columns:330px minmax(0,1fr);gap:8px 20px;align-items:center;padding:16px 0;border-top:1px solid #3c3277}
+.row p{font-size:15px;line-height:1.4}
+.vs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:8px}
+.vs button[aria-pressed=true]{background:var(--mint);color:#13142b;border-color:var(--mint)}
+.vs .old,.vs .no{font-size:14px;font-weight:500;color:var(--dim)}.vs .no[aria-pressed=true]{background:var(--pink);border-color:var(--pink);color:#2a0a18}
+.pair{display:grid;gap:6px}.pair button{min-height:44px;padding:4px 12px}.pair button:only-child{grid-column:1/-1}
+.vs small{display:block;font-size:13px;font-weight:700;color:var(--gold)}.vs [aria-pressed=true] small{color:inherit}
+.vs .on{box-shadow:0 0 0 3px var(--gold)}
+#done{background:#593391;margin-top:20px;padding-block:24px 34px}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:4px 24px;margin:10px 0 18px;padding:0;list-style:none}
+#note{margin-left:12px}
+@media(max-width:720px){.row{grid-template-columns:minmax(0,1fr)}.vs{grid-template-columns:repeat(3,minmax(0,1fr))}.vs button{font-size:15px;padding:6px 4px}.pair{grid-column:1/-1;grid-template-columns:1fr 1fr}}
+</style></head><body>
+<canvas id="sky" aria-label="네온 도시를 달리는 도트 슬라임"></canvas>
+<main class="in">
+<h1>플립잇! 소리 고르기</h1>
+<p>작은 화면은 그 소리가 나는 장면이고, 노란 물결이 이는 순간에 소리가 납니다. 후보를 누르면 들리고, 마지막에 누른 것이 선택됩니다. "게임에 있음"은 아빠가 골라 소리 시험판에 넣은 것입니다. "원래 소리"를 누르면 건희 게임의 원래 소리와 비교할 수 있습니다.</p>
+<div class="go"><button id="run">고른 소리로 한 판 듣기</button><button id="tour">다섯 구역 이어 듣기</button><button id="stop">멈추기</button></div><p id="wait" role="status"></p>
+<div id="rows"></div>
+</main>
+<div id="done"><div class="in"><h2 id="count"></h2><ul id="list"></ul><button id="copy">고른 목록 복사</button><span id="note" role="status"></span></div></div>
+<script src="pixels.js"></script><script src="sound.js"></script><script src="scenes.js"></script>
+<script>{
+const $=i=>document.getElementById(i),KEY='flip-sound-1',calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let pick={};const began={};try{pick=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
+if(!pick.voice2){for(let i=0;i<7;i++)delete pick['v'+i];pick.voice2=1}/* 목소리를 새로 바꿨으므로 예전 목소리 선택만 비운다 */
+/* 재생 */
+let ac,out,live=[],turn=0;const cache={};
+let busy=0;const buf=(id,i,k=0)=>cache[[id,i,k]]??=render(id,i,k),wait=async p=>{busy++;const h=setTimeout(()=>$('wait').textContent='소리를 준비하고 있습니다…',200);try{return await p}finally{clearTimeout(h);if(!--busy)$('wait').textContent=''}};
+function audio(){if(!ac){ac=new(window.AudioContext||window.webkitAudioContext);out=ac.createGain();out.gain.value=.8;out.connect(ac.destination)}ac.resume();return ac}
+function stop(){turn++;for(const s of live)try{s.stop()}catch{}live=[];acts=[];spikes=[];fever=0;dead=0;msg='';y1=1;document.querySelectorAll('.on').forEach(b=>b.classList.remove('on'))}
+function put(b,at,loop){const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.loop=!!loop;s.connect(g).connect(out);s.start(at);live.push(s);return{s,g}}
+const S=id=>SOUNDS.find(s=>s.id==id),USED={intro:1,move:0,v0:1,v1:0,v2:0,v3:2,v4:1,v5:0,v6:2,flip:1,air:1,perfect:1,fever:0,over:1,record:1,z0:0,z1:1,z2:0,z3:1,z4:0},my=id=>pick[id]>=0?pick[id]:USED[id];/* USED: 소리 시험판에 넣은 것 */
+/* 지금 게임의 소리를 똑같이 낸다 */
+function old(id){const t=ac.currentTime+.04,fx=(d,a,b,len,w='sine')=>{const o=ac.createOscillator(),g=ac.createGain(),n=t+d;o.type=w;o.frequency.setValueAtTime(a,n);o.frequency.exponentialRampToValueAtTime(b,n+len);g.gain.setValueAtTime(.055,n);g.gain.exponentialRampToValueAtTime(.0001,n+len);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+len);live.push(o)};
+ if(id=='flip'){fx(0,220,650,.1);fx(.55,510,145,.1)}
+ if(id=='air')for(let k=0;k<5;k++)k%2?fx(k*.19,510,145,.1):fx(k*.19,220,650,.1);if(id=='move')for(let k=0;k<3;k++)fx(k*.34,380,620,.1);
+ if(id=='perfect')for(let k=0;k<4;k++)fx(k*.38,650,1245+k*45,.17);
+ if(id=='fever')fx(0,95,1200,.55,'triangle');if(id=='over')fx(0,330,30,.45,'sawtooth')}
+const show={flip:k=>flip(k?1:-1),perfect:k=>{msg='PERFECT  ×'+(k+1);msgT=.6;burst(6,'#ffe468')},fever:()=>{fever=5;msg='FEVER!';msgT=.9},over:()=>{dead=1;burst(20,'#22cfac')},record:()=>{dead=0;msg='신기록!';msgT=2;burst(26,'#ffdf69')},air(){y1=1-y1;vy=(y1-.5)*3},move(){who=(who+1)%7}};
+const hit=(id,p)=>{const s=S(id);if(s.ch!=null){who=s.ch;msg=s.v[my(id)].name;msgT=.9;y1=1-y1;later(.25,()=>y1=1)}else if(s.zone!=null){zone=s.zone;msg=s.name;msgT=1.6}else show[id]?.(p)};
+const later=(t,f)=>acts.push({t:performance.now()+40+t*1000,f});
+async function one(id,i,btn){audio();stop();const k=turn,s=S(id);btn.classList.add('on');
+ const bs=await wait(Promise.all(Array.from({length:s.parts||1},(_,p)=>buf(id,i,p))));if(k!=turn)return;const t=ac.currentTime+.04;began[id]=performance.now()+40;
+ bs.forEach((b,p)=>{put(b,t+p*(s.gap||0),s.loop);later(p*(s.gap||0),()=>hit(id,p))});
+ if(!s.loop)later((bs.length-1)*(s.gap||0)+s.len+.2,()=>{btn.classList.remove('on');dead=0;y1=1})}
+/* 한 판: 인트로와 캐릭터 고르기 다음에 달린다. [시각, 소리, 조각] */
+const GO=4.6,RUN=[[1.4,'move',0],[2,'move',1],[2.8,'v2',0],...[[1.2,'flip',0],[1.6,'perfect',0],[2.5,'flip',1],[2.9,'perfect',1],[3.8,'flip',0],[4.2,'perfect',2],[5.1,'flip',1],[5.5,'perfect',3],[5.65,'fever',0],[7,'flip',0],[8.1,'flip',1],[9.2,'flip',0],[11.3,'flip',1],[11.55,'air',0],[11.74,'air',1],[11.93,'air',2],[12.12,'air',3],[13.3,'flip',0],[14.7,'over',0],[15.6,'record',0]].map(([t,...q])=>[t+GO,...q])];
+async function game(){audio();stop();const k=turn,bs=await wait(Promise.all([buf('intro',my('intro')),buf('z0',my('z0')),...RUN.map(([,id,p])=>buf(id,my(id),p))]));if(k!=turn)return;
+ const t=ac.currentTime+.06,g0=put(bs[0],t,1).g.gain,m=put(bs[1],t+GO,1).g.gain;g0.setValueAtTime(1,t);g0.setTargetAtTime(.45,t+2.75,.05);g0.setTargetAtTime(0,t+GO-.35,.09);
+ m.setValueAtTime(1,t);for(const[v,s,q]of[[0,5.6,.04],[1,10.5,.15],[0,14.68,.03]])m.setTargetAtTime(v,t+GO+s,q);
+ let side=1;y1=1;zone=0;who=0;RUN.forEach(([s,id,p],i)=>{put(bs[i+2],t+s);later(s,()=>hit(id,p));if(id=='flip'){spikes.push({at:s+.33,side});side*=-1}});spikes.push({at:14.7+GO,side});
+ const n0=performance.now()+60;spikes.forEach(q=>q.at=n0+q.at*1000);later(18.4+GO,stop)}
+async function tour(){audio();stop();const k=turn,ids=[0,1,2,3,4].map(i=>'z'+i),bs=await wait(Promise.all(ids.map(id=>buf(id,my(id)))));if(k!=turn)return;const t=ac.currentTime+.06,L=8;
+ ids.forEach((id,i)=>{const{s,g}=put(bs[i],t+i*L,1),a=t+i*L,q=g.gain;q.setValueAtTime(i?0:1,t);if(i)q.linearRampToValueAtTime(0,a);q.linearRampToValueAtTime(1,a+.5);q.setValueAtTime(1,a+L);q.linearRampToValueAtTime(0,a+L+.6);s.stop(a+L+.7);later(i*L,()=>hit(id))});later(5*L+.7,stop)}
+/* 화면 */
+const NOW=['flip','air','move','perfect','fever','over'];
+$('rows').innerHTML=SOUNDS.map(s=>`${s.g?`<h2>${s.g}</h2>`:''}<div class="row"><div><canvas data-c="${s.id}" role="img" aria-label="${sceneOf(s)[0]}"></canvas><h3>${s.name}</h3><p>${s.zone!=null?s.when+'. ':''}${sceneOf(s)[0]}</p></div><div class="vs" role="group" aria-label="${s.name}">${s.v.map((v,i)=>`<button data-s="${s.id}" data-i="${i}">${v.name}${USED[s.id]==i?"<small>게임에 있음</small>":""}</button>`).join('')}<div class="pair">${NOW.includes(s.id)?`<button class="old" data-o="${s.id}">원래 소리</button>`:''}<button class="no" data-s="${s.id}" data-i="-1" aria-label="${s.name} 모두 별로">모두 별로</button></div></div></div>`).join('');
+const lines=()=>SOUNDS.map(s=>[s.name,pick[s.id]==null?'아직':pick[s.id]<0?'모두 별로':s.v[pick[s.id]].name]);
+function sync(){document.querySelectorAll('[data-s]').forEach(b=>b.setAttribute('aria-pressed',pick[b.dataset.s]===+b.dataset.i));$('count').textContent=`${SOUNDS.length}개 중 ${SOUNDS.filter(s=>pick[s.id]!=null).length}개 골랐습니다`;$('list').innerHTML=lines().map(([a,b])=>`<li>${a}: <b>${b}</b></li>`).join('');$('note').textContent='';try{localStorage.setItem(KEY,JSON.stringify(pick))}catch{}}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.s){const on=b.classList.contains('on'),i=+d.i;pick[d.s]=i;sync();i<0||on?stop():one(d.s,i,b)}
+ if(d.o){audio();stop();began[d.o]=performance.now()+40;old(d.o)}
+ if(b.id=='run')game();if(b.id=='tour')tour();if(b.id=='stop')stop();
+ if(b.id=='copy')(navigator.clipboard?.writeText('플립잇! 소리 선택\n'+lines().map(l=>l.join(': ')).join('\n'))??Promise.reject()).then(()=>$('note').textContent='복사했습니다',()=>$('note').textContent='복사가 안 됩니다. 위 목록을 길게 눌러 복사하세요')});
+/* 네온 도시와 슬라임 */
+const cv=$('sky'),c=cv.getContext('2d');let W=0,H=0,z=1,d=0,clock=0,last=0,y0=1,y1=1,vy=0,face=1,fever=0,dead=0,msg='',msgT=0,bits=[],acts=[],spikes=[],who=0,zone=0;
+const SKY=[['#100f3a','#593391','#ff7797'],['#1c1420','#6b3f35','#ffb35c'],['#071c30','#0d5768','#7affda'],['#23060f','#8c2018','#ff9a34'],['#0c0424','#4b1c90','#ff5bd8']];
+const size=()=>{const r=Math.min(2,devicePixelRatio||1);cv.width=cv.clientWidth*r;cv.height=cv.clientHeight*r;z=cv.height/340;W=cv.width/z;H=340;draw()};
+const T=30,B=310,X=()=>Math.min(170,W*.24),flip=s=>{y1=s<0?0:1};
+function burst(n,col){const x=X(),y=T+20+y0*(B-T-40);for(let i=0;i<n;i++){const a=Math.random()*7,v=60+Math.random()*190;bits.push({x,y,u:Math.cos(a)*v,v:Math.sin(a)*v,l:.3+Math.random()*.4,c:col})}}
+const rect=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};
+const G={F:['11111','10000','11110','10000','10000'],L:['10000','10000','10000','10000','11111'],I:['111','010','010','010','111'],P:['11110','10001','11110','10000','10000'],T:['11111','00100','00100','00100','00100'],'!':['1','1','1','0','1']};
+function title(){const q=Math.min(9,W/60);c.save();c.translate(W/2,58);c.transform(1,0,-.15,1,0,0);for(const l of[2,1,0]){let x=-18.4*q;for(const ch of'FLIP IT!'){if(ch==' '){x+=2*q;continue}G[ch].forEach((r,i)=>[...r].forEach((b,j)=>{if(b=='1')rect(x+j*q-(l?3:0),i*q-(l?3:0)+l*5,q+(l?6:.5),q+(l?6:.5),l==2?'#110d31':l?'#642b88':x<0?'#87ffe2':'#ffdf69')}));x+=(G[ch][0].length+1)*q}}c.restore()}
+function draw(){if(!W)return;c.setTransform(z,0,0,z,0,0);const g=c.createLinearGradient(0,T,0,B);const sky=SKY[zone];sky.forEach((q,i)=>g.addColorStop([0,.56,1][i],q));c.fillStyle=g;c.fillRect(0,0,W,H);
+ for(let i=1;i<70;i++)rect(((i*139-d*.065)%W+W)%W,T+i*71%200,1.6,1.6,'#fff9');
+ const mx=W*.8,my=165;c.fillStyle=sky[2];c.beginPath();c.arc(mx,my,62,0,7);c.fill();for(let i=0;i<7;i++){const w=Math.sqrt(62**2-(i*9)**2);rect(mx-w,my+i*9,w*2,1+i*.8,sky[1])}
+ for(let j=0;j<2;j++){const o=d*(.12+j*.16),col=j?'#141433':'#302154';for(let i=0;i<W/47+2;i++){const k=i+Math.floor(o/47),x=i*47-o%47,y=B-(.12+(.5+Math.sin(k*79+j)*.5)*.28)*(B-T)*(j?.72:1);rect(x,y,48,B-y,col);if(k%3==0)rect(x+17,y-22,3,22,col);for(let l=0;l<3;l++)for(let m=0;m<5;m++)if((l+k*m)%4<2)rect(x+7+l*12,y+8+m*14,6,6,(k%2?sky[2]:'#66f5ff')+(j?'87':'4a'))}}
+ if(fever>0)for(let i=0;i<20;i++)rect(W+90-(d*1.7+i*73)%(W+180),T+i*97%(B-T),87,3,'#ffe87a9c');
+ for(const s of[1,-1]){c.save();c.translate(0,s>0?B:T);c.scale(1,s);rect(0,0,W,30,'#0e1026');rect(0,0,W,5,fever>0?'#ffd366':'#66f5ff');rect(0,6,W,4,'#623b96');c.restore()}
+ const now=performance.now(),x0=X();for(const q of spikes){if(q.gone)continue;const x=x0+(q.at-now)*.33;if(x<-60||x>W+60)continue;c.save();c.translate(x-27,q.side>0?B:T);c.scale(1,-q.side);for(let i=0;i<2;i++)for(const[p,h,col]of[[0,44,'#ffe2ce'],[3,37,'#ff356b']]){c.fillStyle=col;c.beginPath();c.moveTo(i*27+p,0);c.lineTo(i*27+13.5,h);c.lineTo(i*27+27-p,0);c.fill()}c.restore()}
+ title();
+ if(!dead){const y=T+20+y0*(B-T-40);drawMotes(c,who,x0,y,clock,face);c.save();c.translate(Math.round(x0),Math.round(y));c.scale(1,face);if(fever>0){c.strokeStyle='#ffdd62';c.lineWidth=2;c.beginPath();c.arc(0,0,30,0,7);c.stroke()}c.imageSmoothingEnabled=false;c.drawImage(sprites[who],0,2,32,28,-22,-19,44,38);c.restore()}
+ for(const b of bits){c.globalAlpha=Math.min(1,b.l*4);rect(b.x,b.y,6,6,b.c)}c.globalAlpha=1;
+ if(msgT>0){c.font='italic 900 24px system-ui,sans-serif';c.textAlign='center';c.fillStyle='#fff09b';c.fillText(msg,W/2,170)}}
+function frame(t){const real=Math.max(0,(t-last)/1000),dt=Math.min(.05,real);last=t;const now=performance.now();const due=acts.filter(a=>a.t<=now);acts=acts.filter(a=>a.t>now);due.forEach(a=>a.f());
+ const go=live.length||acts.length||bits.length||msgT>0;clock+=dt;if(!dead)d+=dt*(calm&&!go?0:fever>0?460:290);fever-=real;msgT-=real;
+ vy+=(y1-.5)*17*dt;y0+=vy*dt;if(y0<=0||y0>=1){y0=Math.max(0,Math.min(1,y0));vy=0}face=y1>.5?1:-1;
+ for(const q of spikes)if(!q.gone&&fever>0&&(q.at-now)*.33<42&&q.at>now-99){q.gone=1;burst(14,'#ff905d')}
+ for(const b of bits){b.x+=b.u*dt;b.y+=b.v*dt;b.v+=380*dt;b.l-=dt}bits=bits.filter(b=>b.l>0);draw();requestAnimationFrame(frame)}
+/* 소리별 장면. 보이는 것만 그리고, 소리를 누르면 그 순간부터 다시 시작한다 */
+const seen=new Set,minis=[...document.querySelectorAll('[data-c]')],io=new IntersectionObserver(l=>l.forEach(e=>e.isIntersecting?seen.add(e.target):seen.delete(e.target)));minis.forEach(m=>io.observe(m));
+function mini(m,now){const s=S(m.dataset.c),P=sceneOf(s)[1],r=Math.min(2,devicePixelRatio||1),w=Math.round(m.clientWidth*r),h=Math.round(m.clientHeight*r);if(m.width!=w||m.height!=h){m.width=w;m.height=h}
+ const b=began[s.id],still=calm&&!(b&&now-b<P*1000),el=still?.12:(now-(b??0))/1000,t=b||still?(el<P-.9?el:(el+.9)%P-.9):el%P-.9;drawScene(m.getContext('2d'),w,h,s,t,s.v[my(s.id)].name,still?0:now/1000)}
+const loop=()=>{const n=performance.now();seen.forEach(m=>mini(m,n));requestAnimationFrame(loop)};loop();
+sync();(async()=>{for(const s of SOUNDS)if(s.loop)await buf(s.id,my(s.id))})();/* 음악은 미리 만들어 둔다 */const ro=new ResizeObserver(size);ro.observe(cv);requestAnimationFrame(frame);
+}</script></body></html>
