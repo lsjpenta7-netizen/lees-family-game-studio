@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>일섬 칼소리 고르기</title>
+<meta name="claude:search" content="검술 대결 게임 일섬의 칼 부딪히는 소리를 들어 보고 고르는 사운드 보드입니다. 인트로, 대결, 승리, 패배 음악 후보와, 실제 검을 부딪힌 녹음 하나에서 자른 소리를 가공 없이 들려줍니다. 막기, 쳐내기, 힘겨루기, 베임 같은 17가지 상황마다 게임 장면 사진을 보며 세 가지 소리 중 하나를 고릅니다. 붉은 하늘 아래 맞부딪힌 두 칼 그림이 소리에 맞춰 불꽃을 튀깁니다. 고른 목록을 복사할 수 있는 효과음 시안, 칼싸움 효과음 비교 도구입니다.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=East+Sea+Dokdo&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#170b10;--deep:#241219;--line:#4b2a35;--paper:#fff4ee;--dim:#d3b3ab;--red:#c01f30;--gold:#ffd23f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--ink);color:var(--paper);font:16px/1.55 "IBM Plex Sans KR","Noto Sans KR",sans-serif;overflow-x:clip;word-break:keep-all}
+.in{max-width:1080px;margin:auto;padding-inline:max(16px,3vw)}
+.top{background:linear-gradient(#a3142b,#e2533c)}
+#sky{display:block;width:100%;height:clamp(210px,34vw,330px)}
+.top .in{position:relative}
+h1{position:absolute;top:14px;left:max(16px,3vw);margin:0;font:400 clamp(44px,8vw,68px)/.9 "East Sea Dokdo","IBM Plex Sans KR",cursive}
+h2{font-size:22px;line-height:1.3;margin:0 0 4px}
+p{margin:0;max-width:62ch}
+.sub{color:var(--dim);margin-bottom:14px}
+section{padding-block:28px 6px}
+button{font:500 16px/1.25 inherit;font-family:inherit;color:var(--paper);background:var(--deep);border:1px solid var(--line);border-radius:6px;min-height:48px;padding:8px 12px;cursor:pointer}
+button:hover{border-color:var(--dim)}
+button:focus-visible,audio:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button[aria-pressed=true]{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+button.no[aria-pressed=true]{background:var(--red);color:#fff;border-color:var(--red)}
+audio{display:block;width:100%;max-width:560px;height:54px}
+#flows{display:flex;flex-wrap:wrap;gap:8px}
+#bg{margin-bottom:8px}#flows button{background:var(--red);border-color:var(--red)}
+.row{display:grid;grid-template-columns:184px minmax(0,190px) minmax(0,1fr);gap:8px 20px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.row img{display:block;width:100%;height:auto;aspect-ratio:4/3;border-radius:6px}
+.row b{display:block;font-size:18px;line-height:1.3}.row small{font-size:14px;color:var(--dim)}
+.vs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 64px;gap:8px}
+.vs button.on{outline:3px solid var(--gold);outline-offset:-3px}.vs .no{grid-column:4;grid-row:1}.vs:has(:nth-child(7)) .no{grid-row:1/span 2}.vs button{min-height:56px;padding:6px 8px}
+#done{background:var(--red);margin-top:30px;padding-block:24px 34px}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:2px 24px;margin:10px 0 16px;padding:0;list-style:none}
+#done button{background:var(--paper);color:var(--ink);border-color:var(--paper);font-weight:700}
+#note{margin-left:10px}
+.vs small{display:block;margin-top:3px;font-size:13px;line-height:1.25;font-weight:700;color:var(--gold)}.vs button[aria-pressed=true] small{color:#a3142b}.vs small.auto{color:#8fe3ff}.vs button[aria-pressed=true] small.auto{color:#0b5a78}
+.key{display:grid;gap:6px;margin:0 0 14px;padding:0;list-style:none}.key b{color:var(--gold)}.key .auto{color:#8fe3ff}
+@media(max-width:700px){.row{grid-template-columns:136px minmax(0,1fr)}.vs{grid-column:1/-1}.vs{grid-template-columns:repeat(3,minmax(0,1fr)) 52px;gap:6px}.vs button{font-size:14px;padding:6px 4px}}
+</style>
+</head>
+<body>
+<div class="top"><div class="in"><h1>일섬 칼소리</h1></div><canvas id="sky" aria-hidden="true"></canvas></div>
+<main class="in">
+<section>
+  <h2>지금 게임에 들어간 소리</h2>
+  <ul class="key"><li><b>게임에 있음</b>: 아빠가 듣고 골라서 게임에 넣은 소리입니다.</li><li><b class="auto">임의로 넣음</b>: 아직 고르지 않아서 Claude가 새로 만들어 넣은 소리입니다. "판이 시작될 때"와 "이기고 다음 상대로" 두 곳입니다. 골라 주세요.</li></ul>
+  <p class="sub">속임 동작은 후보가 없어서 제희가 만든 원래 소리를 그대로 씁니다.</p>
+</section>
+<section>
+  <h2>실제 검 녹음, 원음 그대로</h2>
+  <p class="sub">벼린 검을 쇠막대에 부딪힌 녹음 하나만 썼습니다. 음높이를 바꾸거나 다른 소리를 섞지 않고 구간만 잘랐습니다. 아래는 원본 전체입니다. 마음에 드는 순간이 있으면 시간을 적어 두세요.</p>
+  <audio id="full" controls preload="metadata" src="rec/sword.mp3" aria-label="원본 녹음 전체"></audio>
+  <p id="miss" role="alert" hidden>칼 녹음을 불러오지 못했습니다. 페이지를 새로고침해 주세요.</p>
+</section>
+<section id="music"><h2>음악</h2><p class="sub">누르면 들리고, 다시 누르면 멈춥니다. 마지막에 누른 것이 선택됩니다. 인트로 뒤에는 억새 바람과 가을 풀벌레 소리가 옅게 깔립니다.</p></section>
+<section>
+  <h2>싸움으로 이어 듣기</h2>
+  <p class="sub">고른 소리로 재생합니다. 안 고른 것은 첫 번째 소리로 나옵니다. 대결 음악을 켜고 끄면서 비교해 보세요.</p>
+  <button id="bg" aria-pressed="true"></button>
+  <div id="flows"></div>
+</section>
+<section id="clash"><h2>칼과 칼이 부딪힐 때</h2><p class="sub">누르면 들리고, 마지막에 누른 것이 선택됩니다.</p></section>
+<section id="blade"><h2>칼 한 자루의 소리</h2><p class="sub">번쩍임 신호 여섯 개는 영화에서 칼날이 빛날 때 나는 소리를 떠올려 고른 무료 음원입니다. 검 녹음과는 다른 음원입니다. 강한 베기 신호와 칼을 듦은 이 소리의 높이와 빠르기를 바꿔 만들었습니다. 막으면 안 되는 강한 베기는 헷갈리지 않게 낮고 무겁게 했습니다.</p></section>
+<section id="end"><h2>이기고 질 때</h2><p class="sub">세 번 부딪히고 마지막 칼소리에 휙 휘두르는 소리가 들어갑니다. 승리는 밝고 빠르게, 패배는 낮고 느리게 했습니다. '낮게 가라앉은 세 번'만 녹음을 느리게 틀어 음을 낮췄습니다.</p></section>
+<section id="wind"><h2>바람 가르고 베이는 소리</h2><p class="sub">검 녹음에는 바람 소리가 없어서, 쉭 하는 부분만 계산으로 만든 소리입니다.</p></section>
+</main>
+<div id="done"><div class="in"><h2 id="count"></h2><ul id="list"></ul><button id="copy">고른 목록 복사</button><span id="note" role="status"></span><p style="margin-top:18px;font-size:14px">칼 녹음: sword against sword, Fenodyrie, Freesound 568790 (CC0)<br>번쩍임: Freesound 529019, 641389, 641388, 440576, 435789, 435074 (모두 CC0)<br>음악: Freesound 553217, 714936, 365258, 276977, 365257, 361915, 621296, 315888, 64830, 57204, 499731, 223958, 223956, 500563 (모두 CC0)</p></div></div>
+
+<script src="sound.js"></script>
+<script>{
+const $=i=>document.getElementById(i),KEY='ilseom-clash-1',calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let st={v:12,pick:{},bg:1};
+try{const t=localStorage.getItem(KEY),o=JSON.parse(t);if(o&&o.v>=5){st={v:12,pick:o.pick||{},bg:o.bg??1};if(o.v<7)delete st.pick.flash;if(o.v<12){delete st.pick.win;delete st.pick.lose}if(o.v<11){const P=st.pick;P.gold==2?P.gold=7:delete P.gold;P.ready===0?P.ready=7:delete P.ready}if(o.v<10)delete st.pick.m_win;if(o.v<9){if(st.pick.m_intro==2)delete st.pick.m_intro;if(st.pick.m_lose!=2)delete st.pick.m_lose}if(o.v<8){delete st.pick.m_intro;delete st.pick.m_duel}}else if(o)localStorage.setItem(KEY+'-old',t)}catch{}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch{}};
+
+/* 재생 */
+let ac,out,live=[],cache=new Map;
+function audio(){
+  if(!ac){ac=new(window.AudioContext||window.webkitAudioContext);
+    out=ac.createGain();out.gain.value=.8;out.connect(ac.destination)}
+  if(ac.state=='suspended')ac.resume();return ac}
+function buf(id,i,step=0){const k=[id,i,step].join();
+  if(!cache.has(k)){const d=renderSound(id,i,step),b=audio().createBuffer(2,d[0].length,SR);d.forEach((x,c)=>b.getChannelData(c).set(x));cache.set(k,b)}
+  return cache.get(k)}
+function stop(){for(const s of live)try{s.stop()}catch{}live=[];sparksAt=[];hush()}
+let sparksAt=[],waits=0;
+/* 음악 */
+let song=null,want=0;const songs={};
+function hush(){want++;if(song){const{s,g}=song,t=ac.currentTime;g.gain.setTargetAtTime(0,t,.08);s.stop(t+.5);song=null}document.querySelectorAll('.on').forEach(b=>b.classList.remove('on'))}
+function getSong(id,i){const m=MUSIC.find(m=>m.id==id);if(!m.v[i]||!(m.v[i].f||m.v[i].beat||m.v[i].tune||m.v[i].win))return Promise.resolve(null);
+  return songs[id+i]??=loadMusic(m,i).then(d=>{const b=audio().createBuffer(2,d[0].length,SR);d.forEach((x,c)=>b.getChannelData(c).set(x));return b}).catch(()=>{delete songs[id+i];$('miss').hidden=false;return null})}
+function startSong(b,loop,at,end){const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.loop=!!loop;s.connect(g);g.connect(out);s.start(at);if(loop){g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(1,at+.6)}if(end){g.gain.setTargetAtTime(0,end,.35);s.stop(end+2.5)}return{s,g}}
+async function playSong(id,i,btn){audio();stop();$('full').pause();waits++;const k=want;btn.classList.add('on');const b=await getSong(id,i);if(k!=want)return;if(!b)return btn.classList.remove('on');
+  const me=song=startSong(b,MUSIC.find(m=>m.id==id).loop,ac.currentTime+.03);me.s.onended=()=>{if(song==me){song=null;btn.classList.remove('on')}}}
+async function fight(f){audio();stop();$('full').pause();const k=want,seq=f[1](),tail=f[2],L=seq[seq.length-1],end=Math.max(...seq.map(x=>x.t))+1.6+(tail?Math.max(...soundEvents(L.id,L.i).filter(e=>e.k=='cut').map(e=>e.t)):0);
+  const w=st.bg?await Promise.all([getSong('m_duel',my('m_duel')),tail?getSong(tail,my(tail)):null,recs]):[];
+  if(k!=want)return;await recs;if(k!=want)return;play(seq);const t=ac.currentTime+.04;
+  if(w[0])live.push(startSong(w[0],1,t,t+end-(tail?1.2:.4)).s);if(w[1])live.push(startSong(w[1],0,t+end-.6).s)}
+const recs=loadRec().catch(()=>{$('miss').hidden=false});let ready=false;recs.then(()=>ready=true);
+function play(seq){audio();stop();$('full').pause();if(!ready){const k=++waits;return recs.then(()=>k==waits&&ready&&play(seq))}waits++;const bs=seq.map(q=>({...q,b:buf(q.id,q.i,q.step)})),t0=ac.currentTime+.04;
+  for(const q of bs){const s=ac.createBufferSource(),g=ac.createGain();s.buffer=q.b;g.gain.value=q.g??1;s.connect(g);g.connect(out);s.start(t0+q.t);live.push(s);
+    if(q.end)g.gain.setTargetAtTime(0,t0+q.end,.02);
+    for(const e of soundEvents(q.id,q.i,q.step))if(e.k=='cut')for(const p of e.sp)sparksAt.push({t:performance.now()+40+(q.t+e.t+p)*1000,n:e.slide?12:26*e.a,d:e.slide?Math.min(e.to-e.from,q.end?q.end-q.t:9):0})}}
+const one=(id,i)=>SOUNDS.find(s=>s.id==id).rally?[0,1,2].map(k=>({id,i,step:k,t:k*.62})):[{id,i,t:0}];
+const my=id=>{const p=st.pick[id];return p>=0&&p!=3?(p>3?p-1:p):0},q=(id,t,o)=>({id,i:my(id),t,...o});
+const FLOW=[
+ ['빠른 베기를 막기',()=>[q('ready',0),q('flash',.85),q('swing',1.08),q('block',1.24)]],
+ ['강한 베기에 막기가 깨짐',()=>[q('ready',0),q('gold',1.05),q('swing',1.28),q('break',1.44),q('hurt',1.62,{g:.7})]],
+ ['쳐내고 힘겨루기',()=>[q('ready',0),q('flash',.85),q('swing',1.08),q('parry',1.24),q('lock',1.6),q('grind',1.95,{end:2.85}),q('flash',2.5),q('counter',2.88),q('grind',3.1,{end:3.75}),q('flash',3.42),q('counter',3.78,{step:1}),q('grind',3.98,{end:4.5}),q('flash',4.2),q('guard',4.55)]],
+ ['속임 동작에 속음',()=>[q('ready',0),q('swing',.6),q('fooled',.78)]],
+ ['쌍검사의 두 번 베기',()=>[q('ready',0),q('flash',.8),q('swing',1.02),q('twin',1.18)]],
+ ['마지막 한칼',()=>[q('ready',0),q('gold',.95),q('dodge',1.3),q('ready',1.8),q('swing',2.45),q('win',2.6)],'m_win'],
+ ['막지 못하고 지기',()=>[q('ready',0),q('flash',.85),q('swing',1.08),q('hurt',1.2),q('lose',1.5)],'m_lose']];
+
+/* 화면 */
+$('flows').innerHTML=FLOW.map((f,i)=>`<button data-f="${i}">${f[0]}</button>`).join('');
+const slot=i=>i<3?i:i+1,row=(s,box,shot)=>$(box).insertAdjacentHTML('beforeend',`<div class="row"><img src="shots/${shot}.jpg" width="480" height="360" loading="lazy" alt="게임 장면: ${s.when}"><div><b>${s.name}</b><small>${s.when}</small></div><div class="vs" role="group" aria-label="${s.name}">${s.v.map((v,i)=>`<button data-s="${s.id}" data-i="${slot(i)}">${v.name}${INGAME[s.id]!==i?'':AUTO.includes(s.id)?'<small class="auto">임의로 넣음</small>':'<small>게임에 있음</small>'}</button>`).join('')}<button class="no" data-s="${s.id}" data-i="3" aria-label="${s.name} 모두 별로">별로</button></div></div>`);
+for(const m of MUSIC)row(m,'music',m.shot);
+for(const s of SOUNDS)row(s,s.group,s.id);
+const ALL=[...MUSIC,...SOUNDS];
+function lines(){return ALL.map(s=>{const p=st.pick[s.id];return[(s.shot?'음악, ':'')+s.name,p==null?'아직':p==3?'모두 별로':s.v[p>3?p-1:p].name]})}
+function sync(){
+  document.querySelectorAll('[data-s]').forEach(b=>b.setAttribute('aria-pressed',st.pick[b.dataset.s]===+b.dataset.i));
+  $('bg').setAttribute('aria-pressed',!!st.bg);$('bg').textContent='대결 음악: '+(st.bg?'켜짐':'꺼짐');
+  const n=ALL.filter(s=>st.pick[s.id]!=null).length;$('count').textContent=`${ALL.length}개 중 ${n}개 골랐습니다`;
+  $('list').innerHTML=lines().map(([a,b])=>`<li>${a}: <b>${b}</b></li>`).join('');$('note').textContent='';save()}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.f)fight(FLOW[+d.f]);
+  if(b.id=='bg'){st.bg=st.bg?0:1;sync();stop()}
+  if(d.s){const i=+d.i,on=b.classList.contains('on');st.pick[d.s]=i;sync();const k=i>3?i-1:i;i==3||on?stop():d.s.startsWith('m_')?playSong(d.s,k,b):play(one(d.s,k))}
+  if(b.id=='copy'){const t=`일섬 소리 선택\n칼: 실제 검 녹음 (Freesound 568790)\n`+lines().map(l=>l.join(': ')).join('\n');
+    (navigator.clipboard?.writeText(t)??Promise.reject()).then(()=>$('note').textContent='복사했습니다',()=>$('note').textContent='복사가 안 됩니다. 위 목록을 길게 눌러 복사하세요')}});
+$('full').addEventListener('play',stop);
+sync();
+
+/* 맞부딪힌 두 칼 */
+const cv=$('sky'),c=cv.getContext('2d');let W,H,parts=[],shake=0,last=0;
+const size=()=>{const r=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*r;cv.height=H*r;c.setTransform(r,0,0,r,0,0);draw(0)};
+function sword(x,y,a,L){c.save();c.translate(x,y);c.rotate(a);const w=L*.026;
+  c.fillStyle='#170b10';c.fillRect(-L*.62-L*.26,-w*.8,L*.26,w*1.7);c.fillStyle='#ffd23f';c.fillRect(-L*.62,-w*2,w*.8,w*4);
+  const path=()=>{c.beginPath();c.moveTo(-L*.6,-w);c.quadraticCurveTo(0,-w*1.9,L*.5,-w*.2);c.quadraticCurveTo(L*.1,w*.8,-L*.6,w);c.closePath()};
+  const g=c.createLinearGradient(0,-w*1.6,0,w);g.addColorStop(0,'#8f8a99');g.addColorStop(.45,'#e9e6ee');g.addColorStop(1,'#fff');c.fillStyle=g;path();c.fill();
+  c.strokeStyle='#170b10';c.lineWidth=1;c.stroke();c.strokeStyle='#ffffffcc';c.beginPath();c.moveTo(-L*.58,w*.35);c.quadraticCurveTo(0,-w*.35,L*.42,-w*.1);c.stroke();c.restore()}
+function draw(t){c.clearRect(0,0,W,H);const X=W/2,Y=H*.52,R=Math.min(H*.42,W*.3),s=calm?0:shake;
+  c.fillStyle='#ffe9d6';c.beginPath();c.arc(X,H*.6,R,0,7);c.fill();
+  for(const[y,a,col,f]of[[H*.86,H*.07,'#8b1428',1],[H*.95,H*.05,'#170b10',3]]){c.fillStyle=col;c.beginPath();c.moveTo(0,H);for(let x=0;x<=W+9;x+=9)c.lineTo(x,y-a*(Math.sin(x/90+f)+Math.sin(x/37+f*2)*.4));c.lineTo(W,H);c.fill()}
+  const L=Math.min(H*1.5,W*.78),j=()=>(Math.random()-.5)*s;
+  sword(X-L*.05+j(),Y+L*.02+j(),-.52,L);c.save();c.translate(X*2,0);c.scale(-1,1);sword(X-L*.05+j(),Y+L*.02+j(),-.46,L);c.restore();
+  for(const p of parts){c.globalAlpha=Math.min(1,p.l*3);c.strokeStyle=p.c;c.lineWidth=2;c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.x-p.u*.025,p.y-p.v*.025);c.stroke()}c.globalAlpha=1}
+function frame(t){const dt=Math.max(0,Math.min(.05,(t-last)/1000));last=t;const now=performance.now(),busy=parts.length||shake>.2||sparksAt.length;
+  sparksAt=sparksAt.filter(q=>{if(q.t>now)return true;const n=q.d?2:q.n;for(let i=0;i<n;i++){const a=Math.random()*7,v=(q.d?90:120)+Math.random()*260;parts.push({x:W/2,y:H*.44,u:Math.cos(a)*v,v:Math.sin(a)*v-90,l:.2+Math.random()*.4,c:Math.random()<.5?'#fff':'#ffd23f'})}shake=Math.max(shake,q.d?2.5:q.n/4);return q.d&&now<q.t+q.d*1000});
+  for(const p of parts){p.x+=p.u*dt;p.y+=p.v*dt;p.v+=620*dt;p.l-=dt}parts=parts.filter(p=>p.l>0).slice(-260);shake*=Math.exp(-dt*14);
+  if(busy&&W>0)draw(t);requestAnimationFrame(frame)}
+const ro=new ResizeObserver(size);ro.observe(cv);requestAnimationFrame(frame);
+}</script>
+</body>
+</html>
